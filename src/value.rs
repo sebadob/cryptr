@@ -122,6 +122,11 @@ impl EncValueHeader {
 
     /// Tries to extract the header information used for the encryption from the given byte slice.
     pub(crate) fn try_extract(buf: &mut Bytes) -> Result<Self, CryptrError> {
+        // version, alg, length and chunk_size: 6 bytes. A stream may deliver fewer in its
+        // first chunk (even none); `get_u8` and `get_u16` would panic then.
+        if buf.remaining() < 6 {
+            return Err(CryptrError::Deserialization("Enc Header incomplete"));
+        }
         let version = EncVersion::try_from(buf.get_u8())?;
         let alg = EncAlg::try_from(buf.get_u8())?;
         let length = buf.get_u16();
@@ -1691,6 +1696,19 @@ mod tests {
         let too_long = "a".repeat(65_530);
         assert!(EncValue::encrypt_with_key_id(b"hello", too_long).is_err());
         assert!(EncValue::encrypt_with_key_id(b"hello", "a".to_string()).is_err());
+    }
+
+    #[test]
+    fn test_try_extract_short_buffer_errors_without_panic() {
+        // A stream's first chunk may be shorter than the 6 fixed header bytes, or empty.
+        for len in 0..6 {
+            let mut raw = Bytes::from(vec![1u8; len]);
+            let err = EncValueHeader::try_extract(&mut raw).unwrap_err();
+            assert!(
+                matches!(err, CryptrError::Deserialization(_)),
+                "{len}: {err:?}"
+            );
+        }
     }
 
     #[test]
