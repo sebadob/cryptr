@@ -97,7 +97,7 @@ flume = { version = "0.12", optional = true }
 
 # cli
 clap = { version = "4.4.10", optional = true, features = ["derive"] }
-colored = { version = "3", optional = true }
+colored = { package = "tinto", version = "0.1", optional = true }
 home = { version = "0.5.5", optional = true }
 rpassword = { version = "7.3.1", optional = true }
 tracing-subscriber = { version = "0.3.23", optional = true, features = [
